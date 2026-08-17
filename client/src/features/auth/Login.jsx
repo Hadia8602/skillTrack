@@ -1,81 +1,80 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import { login, clearError } from './authSlice';
+import { useNavigate, Link } from 'react-router-dom';
+import { loginUser } from './authSlice';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [formData, setFormData] = useState({
+    email: '',
+    password: ''
+  });
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const error = useSelector((state) => state.auth.error);
+  const { loading, error } = useSelector((state) => state.auth);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    dispatch(login({ email, password }));
-    
-    setTimeout(() => {
-      const user = JSON.parse(localStorage.getItem('user'));
-      if (user) {
-        navigate('/sessions');
-      }
-    }, 100);
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
   };
 
-  const handleChange = () => {
-    if (error) {
-      dispatch(clearError());
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const result = await dispatch(loginUser(formData));
+
+    if (loginUser.fulfilled.match(result)) {
+      navigate('/dashboard');
     }
   };
 
   return (
     <div className="login-container">
-      <div className="login-card">
-        <h1>My SkillTrack</h1>
-        <p className="subtitle">Your personal learning journey</p>
-        
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label>Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                handleChange();
-              }}
-              placeholder="Enter your email"
-              required
-            />
-          </div>
-          
-          <div className="form-group">
-            <label>Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                handleChange();
-              }}
-              placeholder="Enter your password"
-              required
-            />
-          </div>
-          
-          {error && <div className="error-message">{error}</div>}
-          
-          <button type="submit" className="login-btn">
-            Start My Journey
-          </button>
-        </form>
-        
-        <div className="demo-credentials">
-          <p>✨ Your Personal Access</p>
-          <p><strong>Email:</strong> user@skilltrack.com</p>
-          <p><strong>Password:</strong> password123</p>
+      <h2>Login</h2>
+      <form onSubmit={handleSubmit}>
+        {/* EMAIL FIELD */}
+        <div className="form-group">
+          <label htmlFor="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="Enter your email"
+            value={formData.email}
+            onChange={handleChange}
+            required
+          />
         </div>
-      </div>
+
+        {/* PASSWORD FIELD */}
+        <div className="form-group">
+          <label htmlFor="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Enter your password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        {/* ERROR MESSAGE */}
+        {error && <p className="error">{error}</p>}
+
+        {/* SUBMIT BUTTON */}
+        <button type="submit" disabled={loading}>
+          {loading ? 'Logging in...' : 'Login'}
+        </button>
+
+        {/* REGISTER LINK */}
+        <p>
+          Don't have an account? <Link to="/register">Register</Link>
+        </p>
+      </form>
     </div>
   );
 };

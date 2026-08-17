@@ -1,74 +1,57 @@
 import express from 'express';
-import Session from '../models/Session.js';
+import auth from '../middleware/auth.js';
+import Session from '../models/Sessions.js';
 
 const router = express.Router();
 
-// GET all sessions
-router.get('/', async (req, res, next) => {
+router.use(auth);
+
+router.get('/', async (req, res) => {
   try {
-    const sessions = await Session.find().sort({ createdAt: -1 });
+    const sessions = await Session.find({ user: req.user.id }).sort({ createdAt: -1 });
     res.json(sessions);
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    res.status(500).json({ msg: err.message });
   }
 });
 
-// GET single session
-router.get('/:id', async (req, res, next) => {
+router.post('/', async (req, res) => {
   try {
-    const session = await Session.findById(req.params.id);
-    if (!session) {
-      return res.status(404).json({ message: 'Session not found' });
-    }
-    res.json(session);
-  } catch (error) {
-    next(error);
-  }
-});
-
-// POST create session
-router.post('/', async (req, res, next) => {
-  try {
-    const session = await Session.create(req.body);
+    const session = await Session.create({ ...req.body, user: req.user.id });
     res.status(201).json(session);
-  } catch (error) {
-    if (error.name === 'ValidationError') {
-      return res.status(400).json({ message: error.message });
-    }
-    next(error);
+  } catch (err) {
+    res.status(500).json({ msg: err.message });
   }
 });
 
-// PUT update session
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', async (req, res) => {
   try {
-    const session = await Session.findByIdAndUpdate(
-      req.params.id,
+    const session = await Session.findOneAndUpdate(
+      { _id: req.params.id, user: req.user.id },
       req.body,
-      { new: true, runValidators: true }
+      { new: true }
     );
     if (!session) {
-      return res.status(404).json({ message: 'Session not found' });
+      return res.status(404).json({ msg: 'Session not found' });
     }
     res.json(session);
-  } catch (error) {
-    if (error.name === 'ValidationError') {
-      return res.status(400).json({ message: error.message });
-    }
-    next(error);
+  } catch (err) {
+    res.status(500).json({ msg: err.message });
   }
 });
 
-// DELETE session
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', async (req, res) => {
   try {
-    const session = await Session.findByIdAndDelete(req.params.id);
+    const session = await Session.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user.id
+    });
     if (!session) {
-      return res.status(404).json({ message: 'Session not found' });
+      return res.status(404).json({ msg: 'Session not found' });
     }
-    res.json({ message: 'Session deleted successfully' });
-  } catch (error) {
-    next(error);
+    res.json({ msg: 'Session deleted' });
+  } catch (err) {
+    res.status(500).json({ msg: err.message });
   }
 });
 
